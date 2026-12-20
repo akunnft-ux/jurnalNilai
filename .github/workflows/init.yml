@@ -1,0 +1,31 @@
+name: Init Proyek
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  init:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Buat kerangka Flutter
+        run: |
+          flutter create --org id.nilaisiswa --project-name nilai_siswa --platforms=android .
+          flutter pub add sqflite path path_provider provider excel file_picker share_plus intl
+          rm -f test/widget_test.dart
+          cat > test/dasar_test.dart <<'EOF'
+          import 'package:flutter_test/flutter_test.dart';
+          void main() {
+            test('dasar', () => expect(1 + 1, 2));
+          }
+          EOF
+      - name: Commit
+        run: |
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
+          git add -A
+          git commit -m 'Init kerangka Flutter'
+          git push
