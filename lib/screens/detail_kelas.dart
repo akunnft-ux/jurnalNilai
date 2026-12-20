@@ -227,7 +227,9 @@ class _DetailKelasState extends State<DetailKelas> {
     final namaKelas = (widget.kelas['nama'] as String)
         .replaceAll(RegExp(r'[^A-Za-z0-9_-]+'), '_')
         .replaceAll(RegExp(r'_+'), '_');
-    return 'Template_Siswa_$namaKelas.xlsx';
+    // Sertakan id kelas agar dua kelas bernama sama (atau nama yang
+    // tersanitasi sama) tidak menghasilkan nama berkas yang bentrok.
+    return 'Template_Siswa_${namaKelas}_${_kelasId}.xlsx';
   }
 
   Uint8List _bangunTemplateSiswa() {
@@ -243,6 +245,9 @@ class _DetailKelasState extends State<DetailKelas> {
     isi('A1', TextCellValue('No'));
     isi('B1', TextCellValue('NIS'));
     isi('C1', TextCellValue('Nama'));
+    // Penanda kelas: dipakai saat import untuk menolak file template lama
+    // dari kelas lain yang tidak sengaja dipakai ulang.
+    isi('D1', TextCellValue('Kelas: ${widget.kelas['nama']} (id ${_kelasId})'));
 
     // Contoh baris kosong bernomor agar jelas cara mengisi
     for (var i = 0; i < 20; i++) {
@@ -368,11 +373,29 @@ class _DetailKelasState extends State<DetailKelas> {
         return;
       }
       final int hr = headerRow;
+
+      // Tolak template yang diunduh dari kelas lain (kasus file lama
+      // dipakai ulang). File buatan manual tanpa penanda tetap diterima.
+      final penanda = _teksSel(grid[hr]?[3]);
+      if (penanda != null) {
+        final cocok = RegExp(r'id\s*(\d+)').firstMatch(penanda);
+        if (cocok != null) {
+          final idFile = int.tryParse(cocok.group(1) ?? '');
+          if (idFile != null && idFile != _kelasId) {
+            _pesan('File ini adalah template kelas lain (id $idFile). '
+                'Unduh template dari kelas yang bersangkutan.');
+            if (mounted) setState(() => _sibuk = false);
+            return;
+          }
+        }
+      }
+
       final rowIndices = grid.keys.where((r) => r > hr).toList()..sort();
 
       var barisDiproses = 0;
       var ditambah = 0;
       var sudahAda = 0;
+      var diperbarui = 0;
       final gagal = <String>[];
 
       for (final r in rowIndices) {
@@ -387,10 +410,19 @@ class _DetailKelasState extends State<DetailKelas> {
         barisDiproses++;
         try {
           // Cari siswa existing berdasarkan NIS; bila belum ada buat baru.
+          // NIS bersifat unik secara global, jadi NIS yang sama = siswa yang
+          // sama. Nama di Excel dijadikan sumber kebenaran: bila berbeda,
+          // data lama diperbarui (sebelumnya nama lama diam-diam dipakai,
+          // sehingga hasil import tidak sesuai dengan file yang diisi user).
           final existing = await RepoSiswa.cariByNis(nis);
           int siswaId;
           if (existing != null) {
             siswaId = existing['id'] as int;
+            final namaLama = (existing['nama'] as String?) ?? '';
+            if (namaLama != nama) {
+              await RepoSiswa.ubahSiswa(id: siswaId, nis: nis, nama: nama);
+              diperbarui++;
+            }
           } else {
             siswaId = await RepoSiswa.tambahSiswa(nis: nis, nama: nama);
           }
@@ -412,14 +444,20 @@ class _DetailKelasState extends State<DetailKelas> {
       if (!mounted) return;
       // Refresh data Beranda (jumlah anggota berubah).
       context.read<Sesi>().tingkatkanData();
-      _tampilkanRingkasanImport(barisDiproses, ditambah, sudahAda, gagal);
+      _tampilkanRingkasanImport(barisDiproses, ditambah, sudahAda, diperbarui, gagal);
     } catch (e) {
       if (mounted) setState(() => _sibuk = false);
       _pesan('Gagal import: $e');
     }
   }
 
-  void _tampilkanRingkasanImport(int baris, int ditambah, int sudahAda, List<String> gagal) {
+  void _tampilkanRingkasanImport(
+    int baris,
+    int ditambah,
+    int sudahAda,
+    int diperbarui,
+    List<String> gagal,
+  ) {
     showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -432,7 +470,16 @@ class _DetailKelasState extends State<DetailKelas> {
               Text('Baris diproses: $baris'),
               Text('Siswa ditambahkan: $ditambah'),
               Text('Sudah ada di kelas (dilewati): $sudahAda'),
+              Text('Nama diperbarui dari Excel: $diperbarui'),
               Text('Gagal: ${gagal.length}'),
+              if (diperbarui > 0) ...[
+                const SizedBox(height: 8),
+                const Text(
+                  'Catatan: NIS unik secara global. Nama yang diperbarui juga '
+                  'berlaku untuk siswa dengan NIS sama di kelas lain.',
+                  style: TextStyle(fontSize: 12, color: Tema.teksSekunder),
+                ),
+              ],
               if (gagal.isNotEmpty) ...[
                 const SizedBox(height: 10),
                 const Text('Rincian (maksimal 20):',

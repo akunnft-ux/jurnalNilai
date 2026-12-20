@@ -122,3 +122,9 @@ File ini mencatat keputusan teknis dan perubahan signifikan selama development.
 - `lib/screens/pembaruan_tab.dart`: tombol diubah jadi **Buka Halaman Rilis** memakai `url_launcher: ^6.3.3` (`launchUrl(uri, mode: LaunchMode.externalApplication)`). Unduh & install dilakukan pengguna lewat browser. Tidak ada progress bar/unduhan dalam aplikasi.
 - Android: `MainActivity.kt` kembali ke `FlutterActivity` polos; hapus `UpdateFileProvider.kt`, `res/xml/update_file_paths.xml`, provider di manifest, dependensi `androidx.core:core-ktx`. Manifest masih menyimpan `INTERNET` + `<queries>` untuk skema `https` agar browser bisa dibuka di Android 11+.
 - Memasang APK versi ini menimpa versi lama (keystore sama) → peringatan harmful hilang, data aman, tidak perlu uninstall. Bila Play Protect sempat memblokir pemasangan, matikan sementara "Scan apps with Play Protect", pasang, lalu aktifkan lagi.
+
+### Perbaikan bug import siswa antar kelas (Fase 12)
+- Gejala: import ke kelas kedua menampilkan 22 nama dari kelas pertama + 1 siswa baru, padahal file Excel dianggap sudah beda.
+- Penyebab 1: `cariByNis` menemukan siswa lama dan **nama dari Excel diabaikan**, jadi perubahan nama tidak tersimpan. Sekarang bila NIS sudah ada tetapi namanya beda, `RepoSiswa.ubahSiswa` dipanggil dan dihitung sebagai `Nama diperbarui dari Excel` (NIS unik global → perubahan nama berlaku juga di kelas lain yang memakai NIS sama; hal ini dijelaskan di dialog ringkasan).
+- Penyebab 2: nama berkas template hanya memakai nama kelas yang tersanitasi, sehingga dua kelas bisa menghasilkan nama file sama dan file lama terpakai ulang. Sekarang nama file menyertakan `id` kelas: `Template_Siswa_<nama>_<id>.xlsx`.
+- Penjaga tambahan: template menulis penanda `Kelas: <nama> (id <id>)` di D1. Saat import, bila penanda ada tetapi id-nya bukan kelas saat ini, import ditolak dengan pesan jelas. File Excel buatan manual tanpa penanda tetap diterima (kompatibel mundur).
