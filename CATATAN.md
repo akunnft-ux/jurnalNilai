@@ -128,3 +128,9 @@ File ini mencatat keputusan teknis dan perubahan signifikan selama development.
 - Penyebab 1: `cariByNis` menemukan siswa lama dan **nama dari Excel diabaikan**, jadi perubahan nama tidak tersimpan. Sekarang bila NIS sudah ada tetapi namanya beda, `RepoSiswa.ubahSiswa` dipanggil dan dihitung sebagai `Nama diperbarui dari Excel` (NIS unik global → perubahan nama berlaku juga di kelas lain yang memakai NIS sama; hal ini dijelaskan di dialog ringkasan).
 - Penyebab 2: nama berkas template hanya memakai nama kelas yang tersanitasi, sehingga dua kelas bisa menghasilkan nama file sama dan file lama terpakai ulang. Sekarang nama file menyertakan `id` kelas: `Template_Siswa_<nama>_<id>.xlsx`.
 - Penjaga tambahan: template menulis penanda `Kelas: <nama> (id <id>)` di D1. Saat import, bila penanda ada tetapi id-nya bukan kelas saat ini, import ditolak dengan pesan jelas. File Excel buatan manual tanpa penanda tetap diterima (kompatibel mundur).
+
+### NIS opsional (permintaan lanjutan)
+- Import siswa: baris dengan NIS kosong tetap diproses selama **Nama terisi**. Karena `siswa.nis` bertipe UNIQUE, NIS kosong diberi penanda internal `AUTO-<idKelas>-r<nomorBaris>`; import ulang file yang sama memakai siswa yang sama (tidak duplikat). Jumlah baris tanpa NIS ditampilkan di dialog ringkasan.
+- Tambah/edit siswa manual: NIS juga tidak lagi wajib. Bila dikosongkan saat tambah, dibuat penanda `AUTO-<idKelas>-<mikrodetik>`; bila dikosongkan saat edit, penanda lama dipertahankan (atau dibuat baru bawa NIS asli dihapus).
+- Tampilan daftar/detail siswa menampilkan `—` untuk NIS berawalan `AUTO-`, agar pengguna tidak melihat kode internal. Pencarian tetap memakai nilai tersimpan.
+- Template xlsx: header E1 ditambah catatan "NIS boleh dikosongkan; Nama wajib diisi"; kolom B tetap bernilai `NIS` agar deteksi header tidak berubah.

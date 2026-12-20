@@ -34,7 +34,19 @@ class _DetailKelasState extends State<DetailKelas> {
   bool _sibuk = false;
   String _kataKunci = '';
 
+  static const String _awalanNisOtomatis = 'AUTO-';
+
   int get _kelasId => widget.kelas['id'] as int;
+
+  /// NIS pengganti bila user tidak mengisi. Unik per kelas + penanda baris,
+  /// sehingga import ulang file yang sama tidak membuat duplikat.
+  String _nisOtomatis([String? penanda]) =>
+      '$_awalanNisOtomatis$_kelasId-${penanda ?? DateTime.now().microsecondsSinceEpoch}';
+
+  String _tampilNis(Object? nis) {
+    final s = '${nis ?? ''}';
+    return s.startsWith(_awalanNisOtomatis) ? '—' : s;
+  }
 
   @override
   void initState() {
@@ -76,31 +88,36 @@ class _DetailKelasState extends State<DetailKelas> {
     );
     if (hasil == null || !mounted) return;
 
-    // Jika NIS sudah ada, pakai siswa itu (dengan konfirmasi); jika belum, buat baru.
-    final existing = await RepoSiswa.cariByNis(hasil.nis);
-    if (!mounted) return;
+    // NIS boleh kosong. Jika diisi dan sudah ada, pakai siswa itu
+    // (dengan konfirmasi); jika belum, buat baru.
     int siswaId;
-    if (existing != null) {
-      final namaLama = existing['nama'] as String;
-      final pakai = await showDialog<bool>(
-        context: context,
-        builder: (ctx) => AlertDialog(
-          title: const Text('NIS sudah terdaftar'),
-          content: Text('NIS ${hasil.nis} terdaftar atas nama "$namaLama". Gunakan siswa ini?'),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Batal')),
-            ElevatedButton(
-              onPressed: () => Navigator.pop(ctx, true),
-              style: ElevatedButton.styleFrom(minimumSize: const Size(88, 44)),
-              child: const Text('Gunakan'),
-            ),
-          ],
-        ),
-      );
-      if (pakai != true) return;
-      siswaId = existing['id'] as int;
+    if (hasil.nis.isEmpty) {
+      siswaId = await RepoSiswa.tambahSiswa(nis: _nisOtomatis(), nama: hasil.nama);
     } else {
-      siswaId = await RepoSiswa.tambahSiswa(nis: hasil.nis, nama: hasil.nama);
+      final existing = await RepoSiswa.cariByNis(hasil.nis);
+      if (!mounted) return;
+      if (existing != null) {
+        final namaLama = existing['nama'] as String;
+        final pakai = await showDialog<bool>(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            title: const Text('NIS sudah terdaftar'),
+            content: Text('NIS ${hasil.nis} terdaftar atas nama "$namaLama". Gunakan siswa ini?'),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Batal')),
+              ElevatedButton(
+                onPressed: () => Navigator.pop(ctx, true),
+                style: ElevatedButton.styleFrom(minimumSize: const Size(88, 44)),
+                child: const Text('Gunakan'),
+              ),
+            ],
+          ),
+        );
+        if (pakai != true) return;
+        siswaId = existing['id'] as int;
+      } else {
+        siswaId = await RepoSiswa.tambahSiswa(nis: hasil.nis, nama: hasil.nama);
+      }
     }
     if (!mounted) return;
     await RepoSiswa.tambahKeKelas(siswaId: siswaId, kelasId: _kelasId);
@@ -116,10 +133,18 @@ class _DetailKelasState extends State<DetailKelas> {
       ),
     );
     if (hasil == null || !mounted) return;
+    // NIS boleh kosong. Bila dikosongkan, pertahankan penanda otomatis lama
+    // atau buat yang baru agar tetap unik di tabel siswa.
+    final nisLama = '${a['nis'] ?? ''}';
+    final nis = hasil.nis.isEmpty
+        ? (nisLama.startsWith(_awalanNisOtomatis)
+            ? nisLama
+            : _nisOtomatis())
+        : hasil.nis;
     try {
       await RepoSiswa.ubahSiswa(
         id: a['siswa_id'] as int,
-        nis: hasil.nis,
+        nis: nis,
         nama: hasil.nama,
       );
       await _muat();
@@ -165,7 +190,7 @@ class _DetailKelasState extends State<DetailKelas> {
           children: [
             const SizedBox(height: 12),
             Text(
-              '${a['nama']}  ·  ${a['nis']}',
+              '${a['nama']}  ·  ${_tampilNis(a['nis'])}',
               style: const TextStyle(fontWeight: FontWeight.w600, color: Tema.teks),
             ),
             const SizedBox(height: 8),
@@ -248,6 +273,7 @@ class _DetailKelasState extends State<DetailKelas> {
     // Penanda kelas: dipakai saat import untuk menolak file template lama
     // dari kelas lain yang tidak sengaja dipakai ulang.
     isi('D1', TextCellValue('Kelas: ${widget.kelas['nama']} (id ${_kelasId})'));
+    isi('E1', TextCellValue('NIS boleh dikosongkan; Nama wajib diisi'));
 
     // Contoh baris kosong bernomor agar jelas cara mengisi
     for (var i = 0; i < 20; i++) {
@@ -396,6 +422,7 @@ class _DetailKelasState extends State<DetailKelas> {
       var ditambah = 0;
       var sudahAda = 0;
       var diperbarui = 0;
+      var nisOtomatis = 0;
       final gagal = <String>[];
 
       for (final r in rowIndices) {
@@ -403,10 +430,14 @@ class _DetailKelasState extends State<DetailKelas> {
         final nis = (_teksSel(baris[1]) ?? '').trim();
         final nama = (_teksSel(baris[2]) ?? '').trim();
         if (nis.isEmpty && nama.isEmpty) continue; // baris kosong
-        if (nis.isEmpty || nama.isEmpty) {
-          gagal.add('Baris ${r + 1}: NIS dan Nama wajib diisi');
+        if (nama.isEmpty) {
+          gagal.add('Baris ${r + 1}: Nama wajib diisi');
           continue;
         }
+        // NIS tidak wajib. Bila kosong, beri penanda internal yang unik per
+        // kelas dan nomor baris, agar import ulang tidak membuat duplikat.
+        final nisEfektif = nis.isEmpty ? _nisOtomatis('r${r + 1}') : nis;
+        if (nis.isEmpty) nisOtomatis++;
         barisDiproses++;
         try {
           // Cari siswa existing berdasarkan NIS; bila belum ada buat baru.
@@ -414,17 +445,17 @@ class _DetailKelasState extends State<DetailKelas> {
           // sama. Nama di Excel dijadikan sumber kebenaran: bila berbeda,
           // data lama diperbarui (sebelumnya nama lama diam-diam dipakai,
           // sehingga hasil import tidak sesuai dengan file yang diisi user).
-          final existing = await RepoSiswa.cariByNis(nis);
+          final existing = await RepoSiswa.cariByNis(nisEfektif);
           int siswaId;
           if (existing != null) {
             siswaId = existing['id'] as int;
             final namaLama = (existing['nama'] as String?) ?? '';
             if (namaLama != nama) {
-              await RepoSiswa.ubahSiswa(id: siswaId, nis: nis, nama: nama);
+              await RepoSiswa.ubahSiswa(id: siswaId, nis: nisEfektif, nama: nama);
               diperbarui++;
             }
           } else {
-            siswaId = await RepoSiswa.tambahSiswa(nis: nis, nama: nama);
+            siswaId = await RepoSiswa.tambahSiswa(nis: nisEfektif, nama: nama);
           }
           final anggota = await RepoSiswa.sudahAnggota(siswaId: siswaId, kelasId: _kelasId);
           if (anggota) {
@@ -444,7 +475,14 @@ class _DetailKelasState extends State<DetailKelas> {
       if (!mounted) return;
       // Refresh data Beranda (jumlah anggota berubah).
       context.read<Sesi>().tingkatkanData();
-      _tampilkanRingkasanImport(barisDiproses, ditambah, sudahAda, diperbarui, gagal);
+      _tampilkanRingkasanImport(
+        barisDiproses,
+        ditambah,
+        sudahAda,
+        diperbarui,
+        nisOtomatis,
+        gagal,
+      );
     } catch (e) {
       if (mounted) setState(() => _sibuk = false);
       _pesan('Gagal import: $e');
@@ -456,6 +494,7 @@ class _DetailKelasState extends State<DetailKelas> {
     int ditambah,
     int sudahAda,
     int diperbarui,
+    int nisOtomatis,
     List<String> gagal,
   ) {
     showDialog<void>(
@@ -471,12 +510,21 @@ class _DetailKelasState extends State<DetailKelas> {
               Text('Siswa ditambahkan: $ditambah'),
               Text('Sudah ada di kelas (dilewati): $sudahAda'),
               Text('Nama diperbarui dari Excel: $diperbarui'),
+              Text('NIS kosong (ditandai otomatis): $nisOtomatis'),
               Text('Gagal: ${gagal.length}'),
               if (diperbarui > 0) ...[
                 const SizedBox(height: 8),
                 const Text(
                   'Catatan: NIS unik secara global. Nama yang diperbarui juga '
                   'berlaku untuk siswa dengan NIS sama di kelas lain.',
+                  style: TextStyle(fontSize: 12, color: Tema.teksSekunder),
+                ),
+              ],
+              if (nisOtomatis > 0) ...[
+                const SizedBox(height: 8),
+                const Text(
+                  'Siswa tanpa NIS diberi penanda internal agar tetap tersimpan. '
+                  'Di daftar siswa, NIS-nya ditampilkan sebagai "—".',
                   style: TextStyle(fontSize: 12, color: Tema.teksSekunder),
                 ),
               ],
@@ -641,7 +689,10 @@ class _DetailKelasState extends State<DetailKelas> {
           '${a['nama']}',
           style: const TextStyle(fontWeight: FontWeight.w600, color: Tema.teks),
         ),
-        subtitle: Text('NIS ${a['nis']}', style: const TextStyle(color: Tema.teksSekunder)),
+        subtitle: Text(
+          'NIS ${_tampilNis(a['nis'])}',
+          style: const TextStyle(color: Tema.teksSekunder),
+        ),
         trailing: const Icon(Icons.chevron_right_rounded, color: Tema.teksSekunder),
       ),
     );
@@ -697,10 +748,11 @@ class _DialogSiswaState extends State<DialogSiswa> {
             const SizedBox(height: 12),
             TextFormField(
               controller: _nisCtrl,
-              decoration: const InputDecoration(labelText: 'NIS'),
+              decoration: const InputDecoration(
+                labelText: 'NIS (opsional)',
+                hintText: 'Boleh dikosongkan',
+              ),
               keyboardType: TextInputType.number,
-              validator: (v) =>
-                  (v == null || v.trim().isEmpty) ? 'NIS wajib diisi' : null,
             ),
           ],
         ),
