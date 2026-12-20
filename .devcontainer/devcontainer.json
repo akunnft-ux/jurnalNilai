@@ -1,0 +1,15 @@
+{
+  "name": "Nilai Siswa (keystore)",
+  "image": "mcr.microsoft.com/devcontainers/base:ubuntu",
+  "hostRequirements": {
+    "cpus": 2,
+    "memory": "8gb",
+    "storage": "32gb"
+  },
+  "features": {
+    "ghcr.io/devcontainers/features/java:1": {
+      "version": "17"
+    }
+  },
+  "postCreateCommand": "java -version && echo 'Siap. keytool tersedia untuk membuat keystore.'"
+}
