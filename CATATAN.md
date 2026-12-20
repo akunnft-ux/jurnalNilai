@@ -42,3 +42,10 @@ File ini mencatat keputusan teknis dan perubahan signifikan selama development.
 - `lib/core/db.dart`: skema persis PRD bagian 4. Setiap `CREATE TABLE` dijalankan dengan `execute()` terpisah (satu statement per pemanggilan, sesuai anjuran sqflite agar portabel). `PRAGMA foreign_keys = ON` di `onConfigure`. Data awal program disisipkan di `onCreate` (satu statement INSERT dua baris).
 - `Db` berupa class statis (singleton) dengan `buka()`, `tutup()`, `instance`, dan `path` — `tutup()` disiapkan untuk kebutuhan backup/restore Fase 7.
 - `test/hitung_test.dart` mencakup seluruh kasus wajib PRD bagian 5 plus kasus pendukung (tepat sama KKM, round2).
+
+### Keputusan Fase 2
+- `lib/core/sesi.dart`: `Sesi` (ChangeNotifier) menyimpan `tahunAjaranId`, `programId`, `periodeKe` + nama & `periodePerTahun` untuk display; punya `labelSesi` (contoh `2026/2027 · 3 Tahun · Ganjil`) dan `labelPeriode` (Ganjil/Genap atau Periode N).
+- `lib/data/repo_tahun.dart`: CRUD tahun ajaran & program. `tambahTahunAjaran` menjalankan satu transaksi: insert tahun → salin `kkm_mapel` → (bila saklar Salin) aturan Salin. Aturan Salin: kelas tingkat < lama_studi dibuat tingkat+1 (nama diawali angka tingkat lama diganti) + salin anggota aktif; tingkat = lama_studi → siswa jadi `lulus`.
+- Alur navigasi: `main.dart` home = Layar A; Layar A → (push) Layar B → (pushAndRemoveUntil) Shell. Chip sesi di Shell bisa bottom sheet "Ganti Tahun Ajaran"/"Ganti Semester".
+- Import melingkar shell ↔ layar_b legal di Dart (hanya referensi kelas, tanpa inisialisasi top-level yang siklik).
+- Nama tahun ajaran auto-isi = tahun terakhir + 1; validasi `^\d{4}/\d{4}$` dan tahun kedua = pertama + 1; cek duplikat saat simpan.

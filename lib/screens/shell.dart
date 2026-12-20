@@ -1,9 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
+import '../core/sesi.dart';
 import '../core/tema.dart';
+import 'layar_a_tahun.dart';
+import 'layar_b_semester.dart';
 
 /// Shell utama dengan bottom navigation 5 posisi (PRD bagian 6.2).
-/// Versi Fase 0: kerangka kosong — tab dan chip sesi diisi pada fase berikutnya.
+/// Fase 2: chip sesi di header + bottom sheet ganti tahun/semester sudah aktif;
+/// isi tab masih placeholder (diisi pada fase 3-5).
 class Shell extends StatefulWidget {
   const Shell({super.key});
 
@@ -21,18 +26,77 @@ class _ShellState extends State<Shell> {
     _TabSpec(icon: Icons.settings_outlined, selectedIcon: Icons.settings_rounded, label: 'Pengaturan'),
   ];
 
+  void _gantiSesi(BuildContext context) {
+    final sesi = context.read<Sesi>();
+    showModalBottomSheet<void>(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const SizedBox(height: 8),
+            Text(
+              sesi.aktif ? sesi.labelSesi : 'Belum ada sesi',
+              style: const TextStyle(fontWeight: FontWeight.w600, color: Tema.teksSekunder),
+            ),
+            const SizedBox(height: 8),
+            ListTile(
+              leading: const Icon(Icons.calendar_month_rounded, color: Tema.unguUtama),
+              title: const Text('Ganti Tahun Ajaran'),
+              onTap: () {
+                Navigator.pop(ctx);
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const LayarATahun()),
+                );
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.event_rounded, color: Tema.unguUtama),
+              title: const Text('Ganti Semester'),
+              onTap: () {
+                Navigator.pop(ctx);
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => LayarBSemester(
+                      tahunAjaran: <String, Object?>{
+                        'id': sesi.tahunAjaranId,
+                        'nama': sesi.tahunAjaranNama,
+                      },
+                    ),
+                  ),
+                );
+              },
+            ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final sesi = context.watch<Sesi>();
     return Scaffold(
       body: LatarLayar(
         child: SafeArea(
-          child: IndexedStack(
-            index: _index,
+          bottom: false,
+          child: Column(
             children: [
-              _TabPlaceholder(nama: 'Beranda'),
-              _TabPlaceholder(nama: 'Siswa'),
-              _TabPlaceholder(nama: 'Laporan'),
-              _TabPlaceholder(nama: 'Pengaturan'),
+              _headerSesi(context, sesi),
+              Expanded(
+                child: IndexedStack(
+                  index: _index,
+                  children: [
+                    _TabPlaceholder(nama: 'Beranda'),
+                    _TabPlaceholder(nama: 'Siswa'),
+                    _TabPlaceholder(nama: 'Laporan'),
+                    _TabPlaceholder(nama: 'Pengaturan'),
+                  ],
+                ),
+              ),
             ],
           ),
         ),
@@ -44,27 +108,11 @@ class _ShellState extends State<Shell> {
         padding: EdgeInsets.zero,
         child: Row(
           children: [
-            _NavButton(
-              spec: _tabs[0],
-              dipilih: _index == 0,
-              onTap: () => setState(() => _index = 0),
-            ),
-            _NavButton(
-              spec: _tabs[1],
-              dipilih: _index == 1,
-              onTap: () => setState(() => _index = 1),
-            ),
+            _NavButton(spec: _tabs[0], dipilih: _index == 0, onTap: () => setState(() => _index = 0)),
+            _NavButton(spec: _tabs[1], dipilih: _index == 1, onTap: () => setState(() => _index = 1)),
             const Expanded(child: SizedBox()), // celah untuk FAB
-            _NavButton(
-              spec: _tabs[2],
-              dipilih: _index == 2,
-              onTap: () => setState(() => _index = 2),
-            ),
-            _NavButton(
-              spec: _tabs[3],
-              dipilih: _index == 3,
-              onTap: () => setState(() => _index = 3),
-            ),
+            _NavButton(spec: _tabs[2], dipilih: _index == 2, onTap: () => setState(() => _index = 2)),
+            _NavButton(spec: _tabs[3], dipilih: _index == 3, onTap: () => setState(() => _index = 3)),
           ],
         ),
       ),
@@ -76,6 +124,41 @@ class _ShellState extends State<Shell> {
         child: const Icon(Icons.add_rounded, size: 28),
       ),
       floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
+    );
+  }
+
+  Widget _headerSesi(BuildContext context, Sesi sesi) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+      child: Center(
+        child: InkWell(
+          onTap: () => _gantiSesi(context),
+          borderRadius: BorderRadius.circular(20),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+            decoration: BoxDecoration(
+              color: Tema.unguMuda,
+              borderRadius: BorderRadius.circular(20),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.tune_rounded, size: 16, color: Tema.unguUtama),
+                const SizedBox(width: 6),
+                Text(
+                  sesi.aktif ? sesi.labelSesi : 'Pilih sesi',
+                  style: const TextStyle(
+                    color: Tema.unguUtama,
+                    fontWeight: FontWeight.w600,
+                    fontSize: 13,
+                  ),
+                ),
+                const Icon(Icons.expand_more_rounded, size: 18, color: Tema.unguUtama),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
