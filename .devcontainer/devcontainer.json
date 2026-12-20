@@ -9,7 +9,8 @@
   "features": {
     "ghcr.io/devcontainers/features/java:1": {
       "version": "17"
-    }
+    },
+    "ghcr.io/devcontainers/features/github-cli:1": {}
   },
-  "postCreateCommand": "java -version && echo 'Siap. keytool tersedia untuk membuat keystore.'"
+  "postCreateCommand": "java -version && gh --version && echo 'Siap. keytool + gh tersedia.'"
 }
