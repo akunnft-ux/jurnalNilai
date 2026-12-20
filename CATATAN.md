@@ -36,3 +36,9 @@ File ini mencatat keputusan teknis dan perubahan signifikan selama development.
 - Tema (`lib/core/tema.dart`) memakai API `*ThemeData` modern (CardThemeData, BottomAppBarThemeData, SnackBarThemeData, DialogThemeData) yang terverifikasi ada di Flutter stable terkini.
 - Shell Fase 0 (`lib/screens/shell.dart`): kerangka BottomAppBar 5 posisi + FAB plus, tab masih placeholder. Chip sesi & isi tab diisi di fase berikutnya.
 - `main.dart` Fase 0 menampilkan Shell langsung; alur Layar A → Layar B → Shell dipasang di Fase 2.
+
+### Keputusan Fase 1
+- `lib/core/hitung.dart`: fungsi murni `round2`, `rataUH`, `nilaiAkhir`, `status`, `semesterKe` sesuai PRD bagian 5. `round2` memakai `(x*100).round()/100` yang stabil untuk rentang skor 0–100.
+- `lib/core/db.dart`: skema persis PRD bagian 4. Setiap `CREATE TABLE` dijalankan dengan `execute()` terpisah (satu statement per pemanggilan, sesuai anjuran sqflite agar portabel). `PRAGMA foreign_keys = ON` di `onConfigure`. Data awal program disisipkan di `onCreate` (satu statement INSERT dua baris).
+- `Db` berupa class statis (singleton) dengan `buka()`, `tutup()`, `instance`, dan `path` — `tutup()` disiapkan untuk kebutuhan backup/restore Fase 7.
+- `test/hitung_test.dart` mencakup seluruh kasus wajib PRD bagian 5 plus kasus pendukung (tepat sama KKM, round2).
