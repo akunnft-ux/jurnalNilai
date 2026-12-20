@@ -187,7 +187,7 @@ Future<_HasilImpor> _imporXlsx(
   final grid = <int, Map<int, CellValue?>>{};
   for (final row in sheet.rows) {
     for (final cell in row) {
-      grid.putIfAbsent(cell.rowIndex, () <int, CellValue?>{})[cell.columnIndex] =
+      grid.putIfAbsent(cell.rowIndex, () => <int, CellValue?>{})[cell.columnIndex] =
           cell.value;
     }
   }
@@ -204,8 +204,8 @@ Future<_HasilImpor> _imporXlsx(
   if (headerRow == null) {
     return const _HasilImpor(0, 0, ['Baris header NIS tidak ditemukan']);
   }
-
-  final rowIndices = grid.keys.where((r) => r > headerRow).toList()..sort();
+  final int hr = headerRow;
+  final rowIndices = grid.keys.where((r) => r > hr).toList()..sort();
   var barisDiproses = 0;
   var nilaiTersimpan = 0;
   final gagal = <String>[];
@@ -338,7 +338,7 @@ class _LaporanTabState extends State<LaporanTab> {
         if (skor == null) continue;
         final akId = n['anggota_kelas_id'] as int;
         if (n['jenis'] == 'UH') {
-          uhPerAnggota.putIfAbsent(akId, () <int, double>{})[n['urutan'] as int] = skor;
+          uhPerAnggota.putIfAbsent(akId, () => <int, double>{})[n['urutan'] as int] = skor;
         } else if (n['jenis'] == 'SUMATIF') {
           sumatifPerAnggota[akId] = skor;
         }
