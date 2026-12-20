@@ -187,6 +187,7 @@ Future<_HasilImpor> _imporXlsx(
   final grid = <int, Map<int, CellValue?>>{};
   for (final row in sheet.rows) {
     for (final cell in row) {
+      if (cell == null) continue;
       grid.putIfAbsent(cell.rowIndex, () => <int, CellValue?>{})[cell.columnIndex] =
           cell.value;
     }
