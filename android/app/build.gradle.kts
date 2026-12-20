@@ -15,11 +15,6 @@ if (pakaiKeystore) {
     keystorePropertiesFile.inputStream().use { keystoreProperties.load(it) }
 }
 
-dependencies {
-    // FileProvider untuk membuka APK hasil unduhan pembaruan lewat installer sistem.
-    implementation("androidx.core:core-ktx:1.13.1")
-}
-
 android {
     namespace = "id.nilaisiswa.nilai_siswa"
     compileSdk = flutter.compileSdkVersion

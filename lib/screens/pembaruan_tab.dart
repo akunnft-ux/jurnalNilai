@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../core/pembaruan.dart';
 import '../core/tema.dart';
 
-/// Layar Pemeriksaan Pembaruan: cek rilis terbaru di GitHub Releases,
-/// unduh APK, lalu buka installer Android (tanpa perlu buka Actions/manual).
+/// Layar Pemeriksaan Pembaruan: mengecek rilis terbaru di GitHub Releases,
+/// lalu membuka halaman rilis di browser untuk unduh + pasang manual.
+/// Tidak ada izin REQUEST_INSTALL_PACKAGES di aplikasi.
 class PembaruanTab extends StatefulWidget {
   const PembaruanTab({super.key});
 
@@ -14,8 +16,6 @@ class PembaruanTab extends StatefulWidget {
 
 class _PembaruanTabState extends State<PembaruanTab> {
   bool _memuat = true;
-  bool _mengunduh = false;
-  double _progres = 0;
   String? _pesan;
   Pembaruan? _info;
 
@@ -48,27 +48,15 @@ class _PembaruanTabState extends State<PembaruanTab> {
     }
   }
 
-  Future<void> _unduhDanPasang() async {
+  Future<void> _bukaHalamanRilis() async {
     final info = _info;
     if (info == null) return;
-    setState(() {
-      _mengunduh = true;
-      _progres = 0;
-      _pesan = null;
-    });
-    try {
-      final path = await unduhApk(info, onProgres: (v) {
-        if (!mounted) return;
-        setState(() => _progres = v);
-      });
-      if (!mounted) return;
-      setState(() => _pesan = 'Unduhan selesai. Membuka installer…');
-      await pasangApk(path);
-    } on PembaruanError catch (e) {
-      if (!mounted) return;
-      setState(() => _pesan = e.pesan);
-    } finally {
-      if (mounted) setState(() => _mengunduh = false);
+    final uri = Uri.parse(info.halamanRilis);
+    final ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
+    if (!ok && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Gagal membuka browser. Periksa koneksi internet.')),
+      );
     }
   }
 
@@ -127,20 +115,13 @@ class _PembaruanTabState extends State<PembaruanTab> {
                                         style: const TextStyle(fontSize: 13, color: Tema.teksSekunder)),
                                   ],
                                   const SizedBox(height: 16),
-                                  if (_info != null) ...[
-                                    if (_mengunduh) ...[
-                                      LinearProgressIndicator(value: _progres, color: Tema.unguUtama),
-                                      const SizedBox(height: 6),
-                                      Text('Mengunduh ${(_progres * 100).toInt()}%',
-                                          style: const TextStyle(fontSize: 12, color: Tema.teksSekunder)),
-                                      const SizedBox(height: 12),
-                                    ],
+                                  if (_info != null)
                                     ElevatedButton.icon(
-                                      onPressed: _mengunduh ? null : _unduhDanPasang,
-                                      icon: const Icon(Icons.system_update_rounded),
-                                      label: Text(_mengunduh ? 'Mengunduh…' : 'Unduh & Pasang'),
-                                    ),
-                                  ] else
+                                      onPressed: _bukaHalamanRilis,
+                                      icon: const Icon(Icons.open_in_new_rounded),
+                                      label: const Text('Buka Halaman Rilis'),
+                                    )
+                                  else
                                     OutlinedButton.icon(
                                       onPressed: _cek,
                                       icon: const Icon(Icons.refresh_rounded),
@@ -157,9 +138,9 @@ class _PembaruanTabState extends State<PembaruanTab> {
                           ),
                           const SizedBox(height: 16),
                           const Text(
-                            'Catatan: pemasangan akan menimpa aplikasi lama. Data di aplikasi aman '
-                            'selama tanda tangan APK tidak berubah. Pastikan izin '
-                            '"Instal aplikasi tidak dikenal" diberikan saat diminta.',
+                            'Cara memperbarui: ketuk "Buka Halaman Rilis", unduh app-release.apk, '
+                            'lalu pasang. Karena tanda tangan APK sama, aplikasi lama akan ditimpa '
+                            'dan data di dalamnya tetap aman (tidak perlu uninstall).',
                             style: TextStyle(fontSize: 12, color: Tema.teksSekunder),
                           ),
                         ],
