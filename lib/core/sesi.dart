@@ -11,6 +11,7 @@ class Sesi extends ChangeNotifier {
   String _tahunAjaranNama = '';
   String _programNama = '';
   int _periodePerTahun = 2;
+  int _programLamaStudi = 3;
 
   int? get tahunAjaranId => _tahunAjaranId;
   int? get programId => _programId;
@@ -18,6 +19,9 @@ class Sesi extends ChangeNotifier {
   String get tahunAjaranNama => _tahunAjaranNama;
   String get programNama => _programNama;
   int get periodePerTahun => _periodePerTahun;
+
+  /// Lama studi program sesi (2 atau 3), dipakai untuk batas tingkat kelas.
+  int get programLamaStudi => _programLamaStudi;
 
   /// Sesi dianggap aktif bila tahun ajaran dan program sudah dipilih.
   bool get aktif => _tahunAjaranId != null && _programId != null;
@@ -44,6 +48,7 @@ class Sesi extends ChangeNotifier {
     required int programId,
     required String programNama,
     required int periodePerTahun,
+    required int programLamaStudi,
     required int periodeKe,
   }) {
     _tahunAjaranId = tahunAjaranId;
@@ -51,6 +56,7 @@ class Sesi extends ChangeNotifier {
     _programId = programId;
     _programNama = programNama;
     _periodePerTahun = periodePerTahun;
+    _programLamaStudi = programLamaStudi;
     _periodeKe = periodeKe;
     notifyListeners();
   }
@@ -63,6 +69,7 @@ class Sesi extends ChangeNotifier {
     _tahunAjaranNama = '';
     _programNama = '';
     _periodePerTahun = 2;
+    _programLamaStudi = 3;
     notifyListeners();
   }
 }

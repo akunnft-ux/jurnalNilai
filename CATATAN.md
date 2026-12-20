@@ -49,3 +49,12 @@ File ini mencatat keputusan teknis dan perubahan signifikan selama development.
 - Alur navigasi: `main.dart` home = Layar A; Layar A → (push) Layar B → (pushAndRemoveUntil) Shell. Chip sesi di Shell bisa bottom sheet "Ganti Tahun Ajaran"/"Ganti Semester".
 - Import melingkar shell ↔ layar_b legal di Dart (hanya referensi kelas, tanpa inisialisasi top-level yang siklik).
 - Nama tahun ajaran auto-isi = tahun terakhir + 1; validasi `^\d{4}/\d{4}$` dan tahun kedua = pertama + 1; cek duplikat saat simpan.
+
+### Keputusan Fase 3
+- Repositori: `repo_kelas.dart` (CRUD kelas + jumlah anggota), `repo_siswa.dart` (anggota via JOIN, cari NIS, tambah/ubah siswa, tambah/keluarkan ke kelas), `repo_mapel.dart` (CRUD mapel, KKM per tahun ajaran, arsip/pulihkan, hapus hanya bila tanpa nilai).
+- `mapel.warna` menyimpan INDEKS 0-7 dari `Tema.warnaMapelPreset` (bukan ARGB) agar stabil lintas versi Flutter.
+- Tab di dalam `IndexedStack` Shell adalah widget konten murni (bukan `Scaffold` ber-FAB) supaya tidak bentrok dengan FAB tengah Shell. "Tambah Kelas" jadi tombol di konten `SiswaTab`.
+- `DetailKelas` dan `KelolaMapel` adalah layar penuh (push) dengan Scaffold + app bar + FAB sendiri.
+- Tambah siswa: bila NIS sudah ada → konfirmasi pakai siswa itu; jika belum → buat baru; lalu masuk `anggota_kelas` (INSERT OR IGNORE).
+- `Sesi` diperluas dengan `programLamaStudi` (batas dropdown tingkat kelas).
+- Kelola Tahun Ajaran / Backup & Restore / Tentang di tab Pengaturan masih placeholder "segera hadir" (diisi fase 7-8).

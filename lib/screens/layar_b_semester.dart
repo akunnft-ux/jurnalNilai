@@ -53,6 +53,7 @@ class _LayarBSemesterState extends State<LayarBSemester> {
           programId: program['id'] as int,
           programNama: program['nama'] as String,
           periodePerTahun: periodePerTahun,
+          programLamaStudi: lamaStudi,
           periodeKe: periodeKe,
         );
     Navigator.pushAndRemoveUntil(

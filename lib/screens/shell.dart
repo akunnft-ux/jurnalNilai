@@ -5,6 +5,8 @@ import '../core/sesi.dart';
 import '../core/tema.dart';
 import 'layar_a_tahun.dart';
 import 'layar_b_semester.dart';
+import 'pengaturan_tab.dart';
+import 'siswa_tab.dart';
 
 /// Shell utama dengan bottom navigation 5 posisi (PRD bagian 6.2).
 /// Fase 2: chip sesi di header + bottom sheet ganti tahun/semester sudah aktif;
@@ -89,11 +91,11 @@ class _ShellState extends State<Shell> {
               Expanded(
                 child: IndexedStack(
                   index: _index,
-                  children: [
+                  children: const [
                     _TabPlaceholder(nama: 'Beranda'),
-                    _TabPlaceholder(nama: 'Siswa'),
+                    SiswaTab(),
                     _TabPlaceholder(nama: 'Laporan'),
-                    _TabPlaceholder(nama: 'Pengaturan'),
+                    PengaturanTab(),
                   ],
                 ),
               ),
