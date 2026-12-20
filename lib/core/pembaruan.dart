@@ -94,9 +94,10 @@ Future<String> unduhApk(
   Pembaruan info, {
   void Function(double)? onProgres,
 }) async {
-  final client = HttpClient()..followRedirects = true;
+  final client = HttpClient();
   try {
     final request = await client.getUrl(Uri.parse(info.urlApk));
+    request.followRedirects = true;
     request.headers.set('User-Agent', 'nilai-siswa-app');
     final response = await request.close();
     if (response.statusCode != 200) {
