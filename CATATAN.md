@@ -93,3 +93,10 @@ File ini mencatat keputusan teknis dan perubahan signifikan selama development.
 - `RepoTahun.bacaPengaturan/tulisPengaturan` (generik) dipakai untuk `backup_terakhir`; `setTahunTerakhirDibuka` kini memakainya.
 - Banner pengingat di Beranda tampil bila `backup_terakhir` kosong atau > 7 hari; tombolnya membuka layar Backup & Restore.
 - Logika simpan/bagikan xlsx (laporan) dan db (backup) sengaja tidak digabung ke satu helper agar struktur folder tetap sesuai PRD; keduanya memakai pola `FilePicker.saveFile` + `SharePlus.instance.share(ShareParams(...))`.
+
+### Keputusan Fase 8
+- Ikon aplikasi diganti (mipmap semua densitas) dengan ikon sederhana buatan sendiri (latar ungu #5F33E1, simbol topi wisuda putih) memakai ImageMagick; tanpa aset pihak ketiga.
+- `kelola_tahun_ajaran.dart`: daftar tahun ajaran dengan aksi Ubah bobot (slider 0-100, sumatif otomatis) dan Hapus (ketik nama tahun untuk konfirmasi). Ubah bobot menampilkan peringatan bila tahun sudah berisi nilai (`RepoNilai.tahunPunyaNilai`). Hapus tahun yang sedang aktif akan mereset sesi dan kembali ke Layar A.
+- `RepoNilai.tahunPunyaNilai` ditambah (cek keberadaan nilai via join anggota_kelas→kelas berdasarkan tahun_ajaran_id).
+- Pengaturan: "Kelola Tahun Ajaran" dihubungkan ke layar baru; "Tentang" menampilkan dialog nama aplikasi + versi 1.0.0 + deskripsi singkat (offline).
+- Rapikan kecil: rename variabel `_sedatMuat` -> `_sedangMuat` (Beranda), komentar tab diperbarui, empty state/pesan error sudah berbahasa Indonesia dipertahankan.

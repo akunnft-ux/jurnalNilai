@@ -134,4 +134,17 @@ class RepoNilai {
       whereArgs: [anggotaKelasId, mapelId, periodeKe, jenis, urutan],
     );
   }
+
+  /// Apakah tahun ajaran sudah berisi nilai (untuk peringatan ubah bobot).
+  static Future<bool> tahunPunyaNilai(int tahunAjaranId) async {
+    final db = await Db.buka();
+    final rows = await db.rawQuery(
+      'SELECT 1 FROM nilai n '
+      'JOIN anggota_kelas ak ON ak.id = n.anggota_kelas_id '
+      'JOIN kelas k ON k.id = ak.kelas_id '
+      'WHERE k.tahun_ajaran_id = ? LIMIT 1',
+      [tahunAjaranId],
+    );
+    return rows.isNotEmpty;
+  }
 }

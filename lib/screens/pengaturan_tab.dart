@@ -3,16 +3,29 @@ import 'package:flutter/material.dart';
 import '../core/tema.dart';
 import 'backup_restore.dart';
 import 'kelola_mapel.dart';
+import 'kelola_tahun_ajaran.dart';
 
 /// Tab Pengaturan (PRD bagian 6.8).
-/// Fase 3: Kelola Mapel aktif. Kelola Tahun Ajaran, Backup & Restore, dan
-/// Tentang diisi pada fase berikutnya.
 class PengaturanTab extends StatelessWidget {
   const PengaturanTab({super.key});
 
-  void _segera(BuildContext context) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Segera hadir pada fase berikutnya')),
+  void _tentang(BuildContext context) {
+    showAboutDialog(
+      context: context,
+      applicationName: 'Nilai Siswa',
+      applicationVersion: '1.0.0',
+      applicationIcon: Container(
+        width: 48,
+        height: 48,
+        decoration: BoxDecoration(
+          color: Tema.unguUtama,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: const Icon(Icons.school_rounded, color: Colors.white),
+      ),
+      children: const [
+        Text('Aplikasi pencatat nilai siswa. Data tersimpan di perangkat (offline).'),
+      ],
     );
   }
 
@@ -48,7 +61,10 @@ class PengaturanTab extends StatelessWidget {
                 warna: Tema.info,
                 title: 'Kelola Tahun Ajaran',
                 subtitle: 'Bobot nilai dan hapus tahun',
-                onTap: () => _segera(context),
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const KelolaTahunAjaran()),
+                ),
               ),
               const Divider(height: 1),
               _baris(
@@ -67,7 +83,7 @@ class PengaturanTab extends StatelessWidget {
                 warna: Tema.teksSekunder,
                 title: 'Tentang',
                 subtitle: 'Nilai Siswa',
-                onTap: () => _segera(context),
+                onTap: () => _tentang(context),
               ),
             ],
           ),

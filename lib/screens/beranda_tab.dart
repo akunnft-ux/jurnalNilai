@@ -16,7 +16,7 @@ import 'backup_restore.dart';
 import 'rekap_nilai.dart';
 
 /// Tab Beranda (PRD bagian 6.3): kartu kelengkapan nilai, daftar kelas
-/// (horizontal), dan daftar mapel. Banner pengingat backup ditambahkan Fase 7.
+/// (horizontal), dan daftar mapel, plus banner pengingat backup.
 class BerandaTab extends StatefulWidget {
   const BerandaTab({super.key});
 
@@ -32,7 +32,7 @@ class _BerandaTabState extends State<BerandaTab> {
   int _bobotSumatif = 40;
   bool _memuat = true;
   int _versiDimuat = -1;
-  bool _sedatMuat = false;
+  bool _sedangMuat = false;
   bool _perluPengingatBackup = true;
 
   // Hasil hitungan.
@@ -45,7 +45,7 @@ class _BerandaTabState extends State<BerandaTab> {
     final sesi = context.watch<Sesi>();
 
     // Muat ulang saat versi data berubah (nilai diisi/dihapus di layar lain).
-    if (sesi.aktif && sesi.versiData != _versiDimuat && !_sedatMuat) {
+    if (sesi.aktif && sesi.versiData != _versiDimuat && !_sedangMuat) {
       _versiDimuat = sesi.versiData;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _muat();
@@ -78,7 +78,7 @@ class _BerandaTabState extends State<BerandaTab> {
       if (mounted) setState(() => _memuat = false);
       return;
     }
-    setState(() => _sedatMuat = true);
+    setState(() => _sedangMuat = true);
     final taId = sesi.tahunAjaranId!;
     final pId = sesi.programId!;
     final periode = sesi.periodeKe;
@@ -112,7 +112,7 @@ class _BerandaTabState extends State<BerandaTab> {
       _perluPengingatBackup = perluBackup;
       _hitungRingkasan(nilai);
       _memuat = false;
-      _sedatMuat = false;
+      _sedangMuat = false;
     });
   }
 
