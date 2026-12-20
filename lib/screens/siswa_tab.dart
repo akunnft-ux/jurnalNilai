@@ -152,7 +152,7 @@ class _SiswaTabState extends State<SiswaTab> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(Icons.classes_rounded, size: 56, color: Tema.unguMuda),
+            Icon(Icons.groups_rounded, size: 56, color: Tema.unguMuda),
             const SizedBox(height: 16),
             const Text(
               'Belum ada kelas',

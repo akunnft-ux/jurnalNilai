@@ -1,7 +1,7 @@
-/// Logika hitung nilai — fungsi murni (PRD bagian 5).
-///
-/// Semua fungsi di sini tidak punya efek samping dan tidak menyentuh
-/// database atau UI, sehingga mudah diuji di [test/hitung_test.dart].
+// Logika hitung nilai — fungsi murni (PRD bagian 5).
+//
+// Semua fungsi di sini tidak punya efek samping dan tidak menyentuh
+// database atau UI, sehingga mudah diuji di test/hitung_test.dart.
 
 /// Membulatkan [x] ke 2 desimal (0.5 dibulatkan ke atas).
 double round2(double x) => (x * 100).round() / 100;
