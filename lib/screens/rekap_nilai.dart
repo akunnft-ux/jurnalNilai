@@ -379,7 +379,7 @@ class _RekapNilaiState extends State<RekapNilai> {
     final lebarNo = 36.0, lebarNama = 150.0, lebarUh = 48.0, lebarSum = 58.0;
     final lebarRata = 58.0, lebarNa = 66.0, lebarStatus = 100.0;
 
-    Widget.headerSel(String label, double lebar) => SizedBox(
+    Widget headerSel(String label, double lebar) => SizedBox(
           width: lebar,
           child: Text(
             label,
