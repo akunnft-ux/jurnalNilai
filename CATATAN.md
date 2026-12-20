@@ -100,3 +100,10 @@ File ini mencatat keputusan teknis dan perubahan signifikan selama development.
 - `RepoNilai.tahunPunyaNilai` ditambah (cek keberadaan nilai via join anggota_kelas→kelas berdasarkan tahun_ajaran_id).
 - Pengaturan: "Kelola Tahun Ajaran" dihubungkan ke layar baru; "Tentang" menampilkan dialog nama aplikasi + versi 1.0.0 + deskripsi singkat (offline).
 - Rapikan kecil: rename variabel `_sedatMuat` -> `_sedangMuat` (Beranda), komentar tab diperbarui, empty state/pesan error sudah berbahasa Indonesia dipertahankan.
+
+### Keputusan Fitur Import Data Siswa (Fase 9 - tambahan user)
+- `lib/screens/detail_kelas.dart` ditambahi menu **Unduh template siswa (.xlsx)** dan **Import siswa dari Excel** (di popup menu kelas), tanpa menambah file baru.
+- Template: sheet `Siswa`, header baris 1 = `No | NIS | Nama`, 20 baris bernomor kosong; NIS/Nama diisi pengguna. Tawarkan Simpan (`FilePicker.saveFile` bytes) / Bagikan (`SharePlus.instance.share`, `XFile.fromData`).
+- Import: `.xlsx` → sheet pertama → grid sel; cari baris header kolom B = `NIS` (fallback baris pertama bila tidak ada); kolom B=NIS, C=Nama; baris kosong dilewati; NIS/Nama kosong → gagal; NIS sudah ada di tabel `siswa` → pakai siswa itu; belum ada → `RepoSiswa.tambahSiswa`; `sudahAnggota` → dilewati (tidak duplikat), selain itu `tambahKeKelas`. Ringkasan dialog: baris diproses / ditambah / sudah ada / gagal (maks 20 rincian).
+- Setelah import: `_muat()` daftar anggota + `Sesi.tingkatkanData()` agar Beranda (jumlah siswa/kelengkapan) ikut segar.
+- Nama/NIS tidak diubah bila NIS sudah terdaftar (konsisten dengan alur tambah siswa manual yang minta konfirmasi); import mengikuti aturan "pakai siswa yang sudah ada" tanpa prompt per baris.

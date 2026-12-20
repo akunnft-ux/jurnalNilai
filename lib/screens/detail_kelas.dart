@@ -1,5 +1,12 @@
-import 'package:flutter/material.dart';
+import 'dart:typed_data';
 
+import 'package:excel/excel.dart';
+import 'package:file_picker/file_picker.dart';
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import 'package:share_plus/share_plus.dart';
+
+import '../core/sesi.dart';
 import '../core/tema.dart';
 import '../data/repo_kelas.dart';
 import '../data/repo_siswa.dart';
@@ -24,6 +31,7 @@ class _DetailKelasState extends State<DetailKelas> {
   final _cariCtrl = TextEditingController();
   List<Map<String, Object?>> _anggota = [];
   bool _memuat = true;
+  bool _sibuk = false;
   String _kataKunci = '';
 
   int get _kelasId => widget.kelas['id'] as int;
@@ -208,6 +216,241 @@ class _DetailKelasState extends State<DetailKelas> {
     Navigator.pop(context); // kembali ke tab Siswa
   }
 
+  // ---------------------- Import / Template siswa (xlsx) ----------------------
+
+  void _pesan(String teks) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(teks)));
+  }
+
+  String _namaBerkasTemplate() {
+    final namaKelas = (widget.kelas['nama'] as String)
+        .replaceAll(RegExp(r'[^A-Za-z0-9_-]+'), '_')
+        .replaceAll(RegExp(r'_+'), '_');
+    return 'Template_Siswa_$namaKelas.xlsx';
+  }
+
+  Uint8List _bangunTemplateSiswa() {
+    final excel = Excel.createExcel();
+    excel.rename('Sheet1', 'Siswa');
+    final sheet = excel['Siswa'];
+
+    void isi(String alamat, CellValue? nilai) {
+      sheet.updateCell(CellIndex.indexByString(alamat), nilai);
+    }
+
+    // Header (baris 1)
+    isi('A1', TextCellValue('No'));
+    isi('B1', TextCellValue('NIS'));
+    isi('C1', TextCellValue('Nama'));
+
+    // Contoh baris kosong bernomor agar jelas cara mengisi
+    for (var i = 0; i < 20; i++) {
+      final r = 2 + i; // mulai baris 2
+      isi('A$r', IntCellValue(i + 1));
+    }
+
+    return Uint8List.fromList(excel.encode()!);
+  }
+
+  Future<void> _tawarkanBerkas(Uint8List bytes, String namaFile) async {
+    if (!mounted) return;
+    const mime = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+    final aksi = await showModalBottomSheet<String>(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const SizedBox(height: 14),
+            Text(namaFile,
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontWeight: FontWeight.w600, color: Tema.teks)),
+            const SizedBox(height: 6),
+            ListTile(
+              leading: const Icon(Icons.save_alt_rounded, color: Tema.unguUtama),
+              title: const Text('Simpan ke perangkat'),
+              onTap: () => Navigator.pop(ctx, 'simpan'),
+            ),
+            ListTile(
+              leading: const Icon(Icons.share_rounded, color: Tema.unguUtama),
+              title: const Text('Bagikan'),
+              onTap: () => Navigator.pop(ctx, 'bagikan'),
+            ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
+    if (aksi == 'simpan') {
+      final uri = await FilePicker.saveFile(
+        dialogTitle: 'Simpan template siswa',
+        fileName: namaFile,
+        bytes: bytes,
+      );
+      if (uri != null) _pesan('Berkas tersimpan');
+    } else if (aksi == 'bagikan') {
+      await SharePlus.instance.share(
+        ShareParams(
+          files: [XFile.fromData(bytes, mimeType: mime)],
+          fileNameOverrides: [namaFile],
+          text: 'Template data siswa',
+        ),
+      );
+    }
+  }
+
+  Future<void> _unduhTemplateSiswa() async {
+    try {
+      final bytes = _bangunTemplateSiswa();
+      await _tawarkanBerkas(bytes, _namaBerkasTemplate());
+    } catch (e) {
+      _pesan('Gagal membuat template: $e');
+    }
+  }
+
+  String? _teksSel(CellValue? v) {
+    if (v == null) return null;
+    if (v is TextCellValue) return v.value.text?.trim();
+    if (v is IntCellValue) return '${v.value}';
+    if (v is DoubleCellValue) {
+      final d = v.value;
+      if (d == d.roundToDouble()) return d.toInt().toString();
+      return d.toString();
+    }
+    return v.toString().trim();
+  }
+
+  Future<void> _importSiswa() async {
+    setState(() => _sibuk = true);
+    try {
+      final picked = await FilePicker.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: ['xlsx'],
+      );
+      if (picked.isEmpty) {
+        if (mounted) setState(() => _sibuk = false);
+        return;
+      }
+      final bytes = await picked.first.readAsBytes();
+      final excel = Excel.decodeBytes(bytes);
+      if (excel.tables.isEmpty) {
+        _pesan('Berkas tidak berisi sheet');
+        if (mounted) setState(() => _sibuk = false);
+        return;
+      }
+      final sheet = excel.tables.values.first;
+
+      // Susun grid [rowIndex][colIndex] = Data
+      final grid = <int, Map<int, CellValue?>>{};
+      for (final row in sheet.rows) {
+        for (final cell in row) {
+          if (cell == null) continue;
+          grid.putIfAbsent(cell.rowIndex, () => <int, CellValue?>{})[cell.columnIndex] =
+              cell.value;
+        }
+      }
+
+      // Cari baris header: kolom B berisi "NIS" (case-insensitive)
+      int? headerRow;
+      for (final entry in grid.entries) {
+        final v = _teksSel(entry.value[1]);
+        if (v != null && v.toUpperCase() == 'NIS') {
+          headerRow = entry.key;
+          break;
+        }
+      }
+      // Fallback: anggap baris pertama (index 0) adalah header
+      headerRow ??= grid.keys.isEmpty ? null : (grid.keys.toList()..sort()).first;
+      if (headerRow == null) {
+        _pesan('Format file tidak dikenali (header NIS tidak ditemukan)');
+        if (mounted) setState(() => _sibuk = false);
+        return;
+      }
+      final int hr = headerRow;
+      final rowIndices = grid.keys.where((r) => r > hr).toList()..sort();
+
+      var barisDiproses = 0;
+      var ditambah = 0;
+      var sudahAda = 0;
+      final gagal = <String>[];
+
+      for (final r in rowIndices) {
+        final baris = grid[r]!;
+        final nis = (_teksSel(baris[1]) ?? '').trim();
+        final nama = (_teksSel(baris[2]) ?? '').trim();
+        if (nis.isEmpty && nama.isEmpty) continue; // baris kosong
+        if (nis.isEmpty || nama.isEmpty) {
+          gagal.add('Baris ${r + 1}: NIS dan Nama wajib diisi');
+          continue;
+        }
+        barisDiproses++;
+        try {
+          // Cari siswa existing berdasarkan NIS; bila belum ada buat baru.
+          final existing = await RepoSiswa.cariByNis(nis);
+          int siswaId;
+          if (existing != null) {
+            siswaId = existing['id'] as int;
+          } else {
+            siswaId = await RepoSiswa.tambahSiswa(nis: nis, nama: nama);
+          }
+          final anggota = await RepoSiswa.sudahAnggota(siswaId: siswaId, kelasId: _kelasId);
+          if (anggota) {
+            sudahAda++;
+          } else {
+            await RepoSiswa.tambahKeKelas(siswaId: siswaId, kelasId: _kelasId);
+            ditambah++;
+          }
+        } catch (e) {
+          gagal.add('Baris ${r + 1}: $e');
+        }
+      }
+
+      if (!mounted) return;
+      setState(() => _sibuk = false);
+      await _muat();
+      if (!mounted) return;
+      // Refresh data Beranda (jumlah anggota berubah).
+      context.read<Sesi>().tingkatkanData();
+      _tampilkanRingkasanImport(barisDiproses, ditambah, sudahAda, gagal);
+    } catch (e) {
+      if (mounted) setState(() => _sibuk = false);
+      _pesan('Gagal import: $e');
+    }
+  }
+
+  void _tampilkanRingkasanImport(int baris, int ditambah, int sudahAda, List<String> gagal) {
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Hasil import siswa'),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Baris diproses: $baris'),
+              Text('Siswa ditambahkan: $ditambah'),
+              Text('Sudah ada di kelas (dilewati): $sudahAda'),
+              Text('Gagal: ${gagal.length}'),
+              if (gagal.isNotEmpty) ...[
+                const SizedBox(height: 10),
+                const Text('Rincian (maksimal 20):',
+                    style: TextStyle(fontWeight: FontWeight.w600)),
+                const SizedBox(height: 4),
+                for (final g in gagal.take(20))
+                  Text(g, style: const TextStyle(fontSize: 12, color: Tema.bahaya)),
+              ],
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Tutup')),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final namaKelas = widget.kelas['nama'] as String;
@@ -249,12 +492,17 @@ class _DetailKelasState extends State<DetailKelas> {
                     PopupMenuButton<String>(
                       tooltip: 'Menu kelas',
                       onSelected: (v) {
+                        if (v == 'template') _unduhTemplateSiswa();
+                        if (v == 'impor') _importSiswa();
                         if (v == 'hapus') _hapusKelas();
                       },
-                      itemBuilder: (_) => [
-                        const PopupMenuItem(value: 'hapus', child: Text('Hapus kelas')),
+                      itemBuilder: (_) => const [
+                        PopupMenuItem(value: 'template', child: Text('Unduh template siswa (.xlsx)')),
+                        PopupMenuItem(value: 'impor', child: Text('Import siswa dari Excel')),
+                        PopupMenuDivider(),
+                        PopupMenuItem(value: 'hapus', child: Text('Hapus kelas', style: TextStyle(color: Tema.bahaya))),
                       ],
-                      child: const Icon(Icons.more_vert_rounded),
+                      icon: const Icon(Icons.more_vert_rounded),
                     ),
                   ],
                 ),
@@ -270,6 +518,11 @@ class _DetailKelasState extends State<DetailKelas> {
                   ),
                 ),
               ),
+              if (_sibuk)
+                const Padding(
+                  padding: EdgeInsets.fromLTRB(16, 0, 16, 6),
+                  child: LinearProgressIndicator(color: Tema.unguUtama),
+                ),
               Expanded(
                 child: _memuat
                     ? const Center(child: CircularProgressIndicator(color: Tema.unguUtama))
