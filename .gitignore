@@ -44,5 +44,9 @@ app.*.map.json
 /android/app/profile
 /android/app/release
 
+# Keystore dan kredensial signing JANGAN pernah di-commit (PRD bagian 11)
+android/key.properties
+*.jks
+
 # Widget Preview related
 .widget_preview/
