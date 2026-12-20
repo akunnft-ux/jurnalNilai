@@ -58,3 +58,12 @@ File ini mencatat keputusan teknis dan perubahan signifikan selama development.
 - Tambah siswa: bila NIS sudah ada → konfirmasi pakai siswa itu; jika belum → buat baru; lalu masuk `anggota_kelas` (INSERT OR IGNORE).
 - `Sesi` diperluas dengan `programLamaStudi` (batas dropdown tingkat kelas).
 - Kelola Tahun Ajaran / Backup & Restore / Tentang di tab Pengaturan masih placeholder "segera hadir" (diisi fase 7-8).
+
+### Keputusan Fase 4
+- `lib/core/format.dart`: `formatAngka` (maks 2 desimal tanpa nol di belakang, null -> '-') dan `parseDesimal` (terima titik/koma).
+- `lib/data/repo_nilai.dart`: `nilaiRekap` (JOIN siswa), `uhTerpakaiTinggi`, `skorTerisi`, `simpanNilai` (upsert via `ConflictAlgorithm.replace`), `hapusNilai`.
+- Input Nilai (FAB tengah Shell): dropdown Kelas/Mapel/Jenis (UH ke-1..10 + Sumatif), auto-pilih UH berikutnya yang belum dipakai (Sumatif bila 10 penuh), tanggal (awal hari ini) + materi, kolom skor per siswa (keyboard numerik, terima titik/koma). Simpan: terisi -> upsert, kosong -> hapus, di luar 0-100 -> pesan di bawah kolom.
+- "+ Tambah Mapel" di dropdown mapel membuka layar KelolaMapel (push), lalu daftar mapel dimuat ulang.
+- Rekap Nilai: dropdown Kelas/Mapel, info `Semester ke-N · Bobot · KKM`, tabel geser horizontal (No, Nama, UH1..UHn, Sum, Rata, Akhir, Status berbadge). Ketuk sel UH/Sumatif -> dialog ubah (kosongkan = hapus). Tombol "+ UH" membuka InputNilai pada UH berikutnya (nonaktif bila 10).
+- Akses Rekap untuk pengujian Fase 4: tombol ikon di header tab Siswa (Fase 5 nanti menambah jalan masuk dari Beranda sesuai PRD).
+- Tanggal disimpan `yyyy-MM-dd`; date picker memakai locale bawaan (flutter_localizations tidak ditambahkan agar tetap sederhana).

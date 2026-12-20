@@ -5,6 +5,7 @@ import '../core/sesi.dart';
 import '../core/tema.dart';
 import '../data/repo_kelas.dart';
 import 'detail_kelas.dart';
+import 'rekap_nilai.dart';
 
 /// Hasil dialog tambah kelas.
 class _HasilKelas {
@@ -107,18 +108,33 @@ class _SiswaTabState extends State<SiswaTab> {
     await _muat();
   }
 
+  void _bukaRekap() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const RekapNilai()),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Column(
       children: [
-        const Padding(
-          padding: EdgeInsets.fromLTRB(20, 8, 20, 8),
-          child: Align(
-            alignment: Alignment.centerLeft,
-            child: Text(
-              'Siswa',
-              style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: Tema.teks),
-            ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 8, 12, 8),
+          child: Row(
+            children: [
+              const Expanded(
+                child: Text(
+                  'Siswa',
+                  style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: Tema.teks),
+                ),
+              ),
+              IconButton(
+                tooltip: 'Rekap nilai',
+                onPressed: _bukaRekap,
+                icon: const Icon(Icons.table_chart_outlined, color: Tema.unguUtama),
+              ),
+            ],
           ),
         ),
         Expanded(

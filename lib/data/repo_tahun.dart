@@ -29,6 +29,18 @@ class RepoTahun {
     return db.query('program', orderBy: 'id');
   }
 
+  /// Satu tahun ajaran berdasarkan id (berisi bobot_uh, bobot_sumatif).
+  static Future<Map<String, Object?>?> byId(int id) async {
+    final db = await Db.buka();
+    final rows = await db.query(
+      'tahun_ajaran',
+      where: 'id = ?',
+      whereArgs: [id],
+      limit: 1,
+    );
+    return rows.isEmpty ? null : rows.first;
+  }
+
   /// Satu program berdasarkan id.
   static Future<Map<String, Object?>?> programById(int id) async {
     final db = await Db.buka();

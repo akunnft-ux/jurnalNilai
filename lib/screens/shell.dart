@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../core/sesi.dart';
 import '../core/tema.dart';
+import 'input_nilai.dart';
 import 'layar_a_tahun.dart';
 import 'layar_b_semester.dart';
 import 'pengaturan_tab.dart';
@@ -120,7 +121,10 @@ class _ShellState extends State<Shell> {
       ),
       floatingActionButton: FloatingActionButton(
         onPressed: () {
-          // Fase 4: buka Input Nilai
+          Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => const InputNilai()),
+          );
         },
         shape: const CircleBorder(),
         child: const Icon(Icons.add_rounded, size: 28),
