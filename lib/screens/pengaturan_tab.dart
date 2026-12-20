@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 
+import '../core/pembaruan.dart';
 import '../core/tema.dart';
 import 'backup_restore.dart';
 import 'kelola_mapel.dart';
 import 'kelola_tahun_ajaran.dart';
+import 'pembaruan_tab.dart';
 
 /// Tab Pengaturan (PRD bagian 6.8).
 class PengaturanTab extends StatelessWidget {
@@ -13,7 +15,7 @@ class PengaturanTab extends StatelessWidget {
     showAboutDialog(
       context: context,
       applicationName: 'Nilai Siswa',
-      applicationVersion: '1.0.0',
+      applicationVersion: versiAplikasi > 0 ? 'v$versiAplikasi' : '1.0.0',
       applicationIcon: Container(
         width: 48,
         height: 48,
@@ -75,6 +77,17 @@ class PengaturanTab extends StatelessWidget {
                 onTap: () => Navigator.push(
                   context,
                   MaterialPageRoute(builder: (_) => const BackupRestore()),
+                ),
+              ),
+              const Divider(height: 1),
+              _baris(
+                icon: Icons.system_update_rounded,
+                warna: Tema.unguUtama,
+                title: 'Pembaruan Aplikasi',
+                subtitle: 'Periksa versi terbaru',
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const PembaruanTab()),
                 ),
               ),
               const Divider(height: 1),
