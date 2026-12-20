@@ -85,3 +85,11 @@ File ini mencatat keputusan teknis dan perubahan signifikan selama development.
 - Import: sheet pertama, cari baris header dengan kolom B = `NIS`; kelas/mapel/periode dari pilihan layar; NIS tak dikenal -> baris gagal; sel bukan angka 0-100 -> sel gagal; sel kosong -> dilewati (nilai lama tidak dihapus); kolom RATA/NILAI/STATUS diabaikan; ringkasan maksimal 20 alasan.
 - Nama berkas: `Template_...`/`Nilai_<kelas>_<mapel>_S<semester>_<tahun-dengan-strip>.xlsx`; karakter non-alfanumerik pada nama kelas/mapel diganti `_` agar aman sebagai nama berkas.
 - Import yang berhasil memanggil `Sesi.tingkatkanData()` agar Beranda/Rekap memuat ulang.
+
+### Keputusan Fase 7
+- `lib/screens/backup_restore.dart`: layar penuh (push dari Pengaturan) dengan dua kartu — Cadangkan & Pulihkan.
+- Backup: `Db.tutup()` → baca berkas `nilai_siswa.db` → `Db.buka()` (dibungkus `try/finally` agar koneksi selalu terbuka kembali) → tulis berkas sementara `backup_nilai_YYYY-MM-DD_HHmm.db` di folder temporary → catat `backup_terakhir` → tawarkan Simpan (`FilePicker.saveFile` bytes) / Bagikan (`XFile(tempPath)`).
+- Restore: `FilePicker.pickFiles(FileType.any)` → validasi pada salinan sementara read-only (`openDatabase(readOnly:true)`: wajib ada tabel tahun_ajaran/siswa/kelas/nilai dan `PRAGMA user_version` ≤ versi aplikasi; gagal → 'Berkas ini bukan backup aplikasi Nilai Siswa') → dialog konfirmasi → salinan pengaman `pengaman_sebelum_restore.db` di folder dokumen → `Db.tutup()` → timpa berkas → `Db.buka()` → `Sesi.reset()` → `pushAndRemoveUntil` ke Layar A.
+- `RepoTahun.bacaPengaturan/tulisPengaturan` (generik) dipakai untuk `backup_terakhir`; `setTahunTerakhirDibuka` kini memakainya.
+- Banner pengingat di Beranda tampil bila `backup_terakhir` kosong atau > 7 hari; tombolnya membuka layar Backup & Restore.
+- Logika simpan/bagikan xlsx (laporan) dan db (backup) sengaja tidak digabung ke satu helper agar struktur folder tetap sesuai PRD; keduanya memakai pola `FilePicker.saveFile` + `SharePlus.instance.share(ShareParams(...))`.

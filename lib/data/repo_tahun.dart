@@ -63,10 +63,28 @@ class RepoTahun {
 
   /// Menyimpan tahun ajaran terakhir yang dibuka.
   static Future<void> setTahunTerakhirDibuka(int id) async {
+    await tulisPengaturan(Db.kunciTahunAjaranTerakhir, '$id');
+  }
+
+  /// Membaca nilai tabel `pengaturan` berdasarkan kunci (null bila belum ada).
+  static Future<String?> bacaPengaturan(String kunci) async {
+    final db = await Db.buka();
+    final rows = await db.query(
+      'pengaturan',
+      where: 'kunci = ?',
+      whereArgs: [kunci],
+      limit: 1,
+    );
+    if (rows.isEmpty) return null;
+    return rows.first['nilai'] as String?;
+  }
+
+  /// Menulis nilai tabel `pengaturan` berdasarkan kunci (upsert).
+  static Future<void> tulisPengaturan(String kunci, String nilai) async {
     final db = await Db.buka();
     await db.insert(
       'pengaturan',
-      {'kunci': Db.kunciTahunAjaranTerakhir, 'nilai': '$id'},
+      {'kunci': kunci, 'nilai': nilai},
       conflictAlgorithm: ConflictAlgorithm.replace,
     );
   }

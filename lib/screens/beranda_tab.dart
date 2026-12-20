@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../core/db.dart';
 import '../core/format.dart';
 import '../core/hitung.dart';
 import '../core/sesi.dart';
@@ -11,6 +12,7 @@ import '../data/repo_nilai.dart';
 import '../data/repo_siswa.dart';
 import '../data/repo_tahun.dart';
 import '../widgets/cincin_progres.dart';
+import 'backup_restore.dart';
 import 'rekap_nilai.dart';
 
 /// Tab Beranda (PRD bagian 6.3): kartu kelengkapan nilai, daftar kelas
@@ -31,6 +33,7 @@ class _BerandaTabState extends State<BerandaTab> {
   bool _memuat = true;
   int _versiDimuat = -1;
   bool _sedatMuat = false;
+  bool _perluPengingatBackup = true;
 
   // Hasil hitungan.
   double _persenKelengkapan = 0;
@@ -59,6 +62,7 @@ class _BerandaTabState extends State<BerandaTab> {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
       children: [
+        if (_perluPengingatBackup) _bannerBackup(),
         _kartuKelengkapan(sesi),
         const SizedBox(height: 20),
         _bagianKelas(sesi),
@@ -88,6 +92,15 @@ class _BerandaTabState extends State<BerandaTab> {
       programId: pId,
       periodeKe: periode,
     );
+    final backupTerakhir =
+        await RepoTahun.bacaPengaturan(Db.kunciBackupTerakhir);
+    var perluBackup = true;
+    if (backupTerakhir != null) {
+      final dt = DateTime.tryParse(backupTerakhir);
+      if (dt != null) {
+        perluBackup = DateTime.now().difference(dt).inDays > 7;
+      }
+    }
 
     if (!mounted) return;
     setState(() {
@@ -96,6 +109,7 @@ class _BerandaTabState extends State<BerandaTab> {
       _kelas = kelas;
       _mapel = mapel;
       _anggota = anggota;
+      _perluPengingatBackup = perluBackup;
       _hitungRingkasan(nilai);
       _memuat = false;
       _sedatMuat = false;
@@ -177,6 +191,38 @@ class _BerandaTabState extends State<BerandaTab> {
         initialKelasId: kelasId,
         initialMapelId: mapelId,
       )),
+    );
+  }
+
+  Widget _bannerBackup() {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 16),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: const Color(0x14FF9F43),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0x33FF9F43)),
+      ),
+      child: Row(
+        children: [
+          const Icon(Icons.backup_rounded, color: Tema.oranye),
+          const SizedBox(width: 12),
+          const Expanded(
+            child: Text(
+              'Jangan lupa backup data agar aman.',
+              style: TextStyle(fontSize: 13, color: Tema.teks),
+            ),
+          ),
+          TextButton(
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const BackupRestore()),
+            ),
+            style: TextButton.styleFrom(foregroundColor: Tema.oranye),
+            child: const Text('Backup'),
+          ),
+        ],
+      ),
     );
   }
 

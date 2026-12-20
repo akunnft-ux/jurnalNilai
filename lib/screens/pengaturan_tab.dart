@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../core/tema.dart';
+import 'backup_restore.dart';
 import 'kelola_mapel.dart';
 
 /// Tab Pengaturan (PRD bagian 6.8).
@@ -55,7 +56,10 @@ class PengaturanTab extends StatelessWidget {
                 warna: Tema.sukses,
                 title: 'Backup dan Restore',
                 subtitle: 'Simpan dan pulihkan data',
-                onTap: () => _segera(context),
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const BackupRestore()),
+                ),
               ),
               const Divider(height: 1),
               _baris(
