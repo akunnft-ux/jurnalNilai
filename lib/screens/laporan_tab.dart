@@ -1,6 +1,5 @@
 import 'dart:typed_data';
 
-import 'package:cross_file/cross_file.dart';
 import 'package:excel/excel.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
@@ -419,6 +418,7 @@ class _LaporanTabState extends State<LaporanTab> {
         return;
       }
       final bytes = await files.first.readAsBytes();
+      if (!mounted) return;
       final sesi = context.read<Sesi>();
       final anggota = await RepoSiswa.daftarAnggota(_kelasId!);
       final nisKeAnggota = <String, int>{};
@@ -520,6 +520,9 @@ class _LaporanTabState extends State<LaporanTab> {
 
   @override
   Widget build(BuildContext context) {
+    if (_memuat) {
+      return const Center(child: CircularProgressIndicator(color: Tema.unguUtama));
+    }
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
       children: [

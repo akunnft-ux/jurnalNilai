@@ -43,8 +43,6 @@ dependencies:
   file_picker: ^13.6.3
   share_plus: ^13.3.1
   intl: ^0.20.3
-  # Paket tambahan (PRD mengizinkan versi `any`): tipe XFile untuk share_plus.
-  cross_file: any
 
 dev_dependencies:
   flutter_test:
