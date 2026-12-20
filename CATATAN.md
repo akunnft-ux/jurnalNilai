@@ -67,3 +67,10 @@ File ini mencatat keputusan teknis dan perubahan signifikan selama development.
 - Rekap Nilai: dropdown Kelas/Mapel, info `Semester ke-N · Bobot · KKM`, tabel geser horizontal (No, Nama, UH1..UHn, Sum, Rata, Akhir, Status berbadge). Ketuk sel UH/Sumatif -> dialog ubah (kosongkan = hapus). Tombol "+ UH" membuka InputNilai pada UH berikutnya (nonaktif bila 10).
 - Akses Rekap untuk pengujian Fase 4: tombol ikon di header tab Siswa (Fase 5 nanti menambah jalan masuk dari Beranda sesuai PRD).
 - Tanggal disimpan `yyyy-MM-dd`; date picker memakai locale bawaan (flutter_localizations tidak ditambahkan agar tetap sederhana).
+
+### Keputusan Fase 5
+- `BerandaTab` (widget konten, bukan Scaffold): kartu ungu **Kelengkapan nilai** + cincin persen, daftar **Kelas** horizontal (nama, jumlah siswa, Semester ke-N, progress bar kelengkapan), daftar **Mapel** (ikon berwarna, cincin rata nilai akhir). Ketuk -> Rekap (keseluruhan / kelas / mapel).
+- Kelengkapan = pasangan (anggota kelas sesi x mapel tidak diarsipkan) yang `nilaiAkhir`-nya tidak null, dibagi total pasangan. Dihitung di Dart dari `RepoNilai.nilaiSesi` + `RepoSiswa.anggotaSesi` (rumus nilai tetap dari `hitung.dart`).
+- Mekanisme muat-ulang: `Sesi.versiData` + `tingkatkanData()` dipanggil setelah simpan/ubah nilai (InputNilai & RekapNilai). Beranda `context.watch<Sesi>()` dan memuat ulang via post-frame callback saat versi berubah -> kelengkapan/rata-rata otomatis berubah saat nilai diisi.
+- `lib/widgets/cincin_progres.dart`: `CincinProgres` (CircularProgressIndicator strokeWidth 6 + teks persen di tengah) sesuai PRD bagian 9.
+- Banner pengingat backup (bagian 6.3) sengaja ditunda ke Fase 7 agar menyatu dengan fitur Backup & Restore.

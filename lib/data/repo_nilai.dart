@@ -28,6 +28,26 @@ class RepoNilai {
     );
   }
 
+  /// Seluruh nilai untuk semua anggota kelas dalam satu sesi (mapel/jenis
+  /// apa pun) pada periode tertentu. Setiap baris memuat `anggota_kelas_id`,
+  /// `kelas_id`, `mapel_id`, `jenis`, `urutan`, `skor`. Dipakai Beranda.
+  static Future<List<Map<String, Object?>>> nilaiSesi({
+    required int tahunAjaranId,
+    required int programId,
+    required int periodeKe,
+  }) async {
+    final db = await Db.buka();
+    return db.rawQuery(
+      'SELECT n.anggota_kelas_id AS anggota_kelas_id, ak.kelas_id AS kelas_id, '
+      'n.mapel_id AS mapel_id, n.jenis AS jenis, n.urutan AS urutan, n.skor AS skor '
+      'FROM nilai n '
+      'JOIN anggota_kelas ak ON ak.id = n.anggota_kelas_id '
+      'JOIN kelas k ON k.id = ak.kelas_id '
+      'WHERE k.tahun_ajaran_id = ? AND k.program_id = ? AND n.periode_ke = ?',
+      [tahunAjaranId, programId, periodeKe],
+    );
+  }
+
   /// Urutan UH tertinggi yang terpakai untuk kelas x mapel x periode
   /// (0 bila belum ada). Dipakai untuk "UH berikutnya" dan lebar tabel Rekap.
   static Future<int> uhTerpakaiTinggi({

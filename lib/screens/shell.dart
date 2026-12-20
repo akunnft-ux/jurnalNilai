@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../core/sesi.dart';
 import '../core/tema.dart';
+import 'beranda_tab.dart';
 import 'input_nilai.dart';
 import 'layar_a_tahun.dart';
 import 'layar_b_semester.dart';
@@ -93,7 +94,7 @@ class _ShellState extends State<Shell> {
                 child: IndexedStack(
                   index: _index,
                   children: const [
-                    _TabPlaceholder(nama: 'Beranda'),
+                    BerandaTab(),
                     SiswaTab(),
                     _TabPlaceholder(nama: 'Laporan'),
                     PengaturanTab(),

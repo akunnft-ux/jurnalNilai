@@ -227,6 +227,8 @@ class _RekapNilaiState extends State<RekapNilai> {
         skor: skor,
       );
     }
+    if (!mounted) return;
+    context.read<Sesi>().tingkatkanData();
     await _muatRekap();
   }
 

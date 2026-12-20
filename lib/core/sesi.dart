@@ -12,6 +12,17 @@ class Sesi extends ChangeNotifier {
   String _programNama = '';
   int _periodePerTahun = 2;
   int _programLamaStudi = 3;
+  int _versiData = 0;
+
+  /// Versi data nilai. Naik setiap kali nilai disimpan/dihapus, sehingga
+  /// layar yang bergantung padanya (mis. Beranda) dapat memuat ulang.
+  int get versiData => _versiData;
+
+  /// Memacu pemuat ulang data di layar yang watching [versiData].
+  void tingkatkanData() {
+    _versiData++;
+    notifyListeners();
+  }
 
   int? get tahunAjaranId => _tahunAjaranId;
   int? get programId => _programId;

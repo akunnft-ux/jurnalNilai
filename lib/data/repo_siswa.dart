@@ -19,6 +19,25 @@ class RepoSiswa {
     );
   }
 
+  /// Seluruh anggota kelas dalam satu sesi (semua kelas milik tahun ajaran +
+  /// program). Setiap baris: `anggota_id`, `kelas_id`, `siswa_id`, `nis`, `nama`.
+  static Future<List<Map<String, Object?>>> anggotaSesi({
+    required int tahunAjaranId,
+    required int programId,
+  }) async {
+    final db = await Db.buka();
+    return db.rawQuery(
+      'SELECT ak.id AS anggota_id, ak.kelas_id AS kelas_id, s.id AS siswa_id, '
+      's.nis AS nis, s.nama AS nama '
+      'FROM anggota_kelas ak '
+      'JOIN kelas k ON k.id = ak.kelas_id '
+      'JOIN siswa s ON s.id = ak.siswa_id '
+      'WHERE k.tahun_ajaran_id = ? AND k.program_id = ? '
+      'ORDER BY s.nama ASC',
+      [tahunAjaranId, programId],
+    );
+  }
+
   /// Cari siswa berdasarkan NIS (unik). null bila belum ada.
   static Future<Map<String, Object?>?> cariByNis(String nis) async {
     final db = await Db.buka();

@@ -295,6 +295,9 @@ class _InputNilaiState extends State<InputNilai> {
     if (!mounted) return;
     setState(() => _menyimpan = false);
 
+    if (tersimpan + dihapus > 0) {
+      context.read<Sesi>().tingkatkanData();
+    }
     final pesan = 'Tersimpan: $tersimpan · Dihapus: $dihapus'
         '${gagal > 0 ? ' · Gagal: $gagal' : ''}';
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(pesan)));
