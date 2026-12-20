@@ -50,3 +50,7 @@ android/key.properties
 
 # Widget Preview related
 .widget_preview/
+
+# Kunci/bahan rahasia: jangan pernah di-commit
+*.b64
+release.jks
