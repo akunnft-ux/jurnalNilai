@@ -74,3 +74,14 @@ File ini mencatat keputusan teknis dan perubahan signifikan selama development.
 - Mekanisme muat-ulang: `Sesi.versiData` + `tingkatkanData()` dipanggil setelah simpan/ubah nilai (InputNilai & RekapNilai). Beranda `context.watch<Sesi>()` dan memuat ulang via post-frame callback saat versi berubah -> kelengkapan/rata-rata otomatis berubah saat nilai diisi.
 - `lib/widgets/cincin_progres.dart`: `CincinProgres` (CircularProgressIndicator strokeWidth 6 + teks persen di tengah) sesuai PRD bagian 9.
 - Banner pengingat backup (bagian 6.3) sengaja ditunda ke Fase 7 agar menyatu dengan fitur Backup & Restore.
+
+### Keputusan Fase 6
+- `laporan_tab.dart` memuat seluruh mekanik xlsx (bangun template/export, simpan, bagikan, import) sebagai fungsi privat + model `_DataLaporan`/`_SiswaLaporan`/`_HasilImpor`, agar struktur folder tetap sesuai PRD (tidak menambah file baru).
+- API paket diverifikasi dari source/pub.dev (versi terpasang), bukan tebakan:
+  - `excel` 4.0.6: `Excel.createExcel()`, `rename('Sheet1','Nilai')`, `sheet.updateCell(CellIndex.indexByString(...), CellValue)`, subtype `TextCellValue/IntCellValue/DoubleCellValue/FormulaCellValue` (semua konstruktor positional), `encode()` -> `List<int>?`, baca via `Excel.decodeBytes` + `excel.tables.values.first.rows` + `cell.rowIndex/columnIndex/value`. `TextCellValue.value` adalah `TextSpan` (teks dibaca via `.value.text`).
+  - `file_picker` 13.6.3 (API baru): `FilePicker.saveFile(dialogTitle, fileName, bytes)` -> `Uri?`; `FilePicker.pickFiles(type, allowedExtensions)` -> `List<PlatformFile>`; bytes via `file.readAsBytes()`.
+  - `share_plus` 13.3.1 (API baru): `SharePlus.instance.share(ShareParams(files: [XFile...], fileNameOverrides: [...], text: ...))`; `XFile` dari `cross_file` (ditambahkan ke pubspec sebagai `any` sesuai izin PRD).
+- Kolom RATA_UH/NILAI_AKHIR/STATUS ditulis sebagai RUMUS Excel (`FormulaCellValue`, awalan `=` sesuai contoh `setFormula` paket): `=IFERROR(AVERAGE(Dr:Mr),"")`, `=IF(OR(Or="",Nr=""),"",ROUND($B$5/100*Or+$B$6/100*Nr,2))`, `=IF(Pr="","Belum lengkap",IF(Pr>=$B$7,"Tuntas","Remedial"))`.
+- Import: sheet pertama, cari baris header dengan kolom B = `NIS`; kelas/mapel/periode dari pilihan layar; NIS tak dikenal -> baris gagal; sel bukan angka 0-100 -> sel gagal; sel kosong -> dilewati (nilai lama tidak dihapus); kolom RATA/NILAI/STATUS diabaikan; ringkasan maksimal 20 alasan.
+- Nama berkas: `Template_...`/`Nilai_<kelas>_<mapel>_S<semester>_<tahun-dengan-strip>.xlsx`; karakter non-alfanumerik pada nama kelas/mapel diganti `_` agar aman sebagai nama berkas.
+- Import yang berhasil memanggil `Sesi.tingkatkanData()` agar Beranda/Rekap memuat ulang.

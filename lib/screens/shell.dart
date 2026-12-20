@@ -5,6 +5,7 @@ import '../core/sesi.dart';
 import '../core/tema.dart';
 import 'beranda_tab.dart';
 import 'input_nilai.dart';
+import 'laporan_tab.dart';
 import 'layar_a_tahun.dart';
 import 'layar_b_semester.dart';
 import 'pengaturan_tab.dart';
@@ -96,7 +97,7 @@ class _ShellState extends State<Shell> {
                   children: const [
                     BerandaTab(),
                     SiswaTab(),
-                    _TabPlaceholder(nama: 'Laporan'),
+                    LaporanTab(),
                     PengaturanTab(),
                   ],
                 ),
@@ -217,29 +218,4 @@ class _NavButton extends StatelessWidget {
   }
 }
 
-class _TabPlaceholder extends StatelessWidget {
-  final String nama;
-  const _TabPlaceholder({required this.nama});
 
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(Icons.construction_rounded, size: 48, color: Tema.unguMuda),
-          const SizedBox(height: 12),
-          Text(
-            'Tab $nama',
-            style: const TextStyle(color: Tema.teksSekunder, fontSize: 16),
-          ),
-          const SizedBox(height: 4),
-          const Text(
-            '(diisi pada fase berikutnya)',
-            style: TextStyle(color: Tema.teksSekunder, fontSize: 12),
-          ),
-        ],
-      ),
-    );
-  }
-}
